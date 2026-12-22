@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orienteering Legend Generator — ISOM / ISSprOM</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+<link rel="apple-touch-icon" sizes="180x180" href="favicon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+
+<style>
+
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #20252b;
+  background: #f4f6f8;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --accent: #fe9202;
+  --accent-dark: #df7900;
+  --ink: #20252b;
+  --muted: #68727d;
+  --line: #e3e7eb;
+  --surface: #ffffff;
+  --soft: #f7f8fa;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 34px 22px 56px;
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(254,146,2,.08), transparent 34rem),
+    #f4f6f8;
+  color: var(--ink);
+}
+main { max-width: 1440px; margin: 0 auto; }
+h1 {
+  font-size: clamp(26px, 3vw, 36px);
+  letter-spacing: -.045em;
+  line-height: 1.12;
+  margin: 0 0 9px;
+  font-weight: 780;
+}
+h1::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: .9em;
+  margin-right: 12px;
+  border-radius: 8px;
+  background: var(--accent);
+  vertical-align: -.06em;
+}
+h2 {
+  font-size: 17px;
+  letter-spacing: -.02em;
+  margin: 0 0 16px;
+  font-weight: 720;
+}
+p { margin: 6px 0 14px; color: var(--muted); line-height: 1.55; }
+main > p { max-width: 760px; margin: 0 0 26px 21px; font-size: 14px; }
+.panel {
+  background: var(--surface);
+  border: 1px solid rgba(218,224,230,.9);
+  border-radius: var(--radius);
+  padding: 22px;
+  margin-bottom: 18px;
+  box-shadow: 0 5px 20px rgba(31,42,55,.035), 0 1px 2px rgba(31,42,55,.025);
+}
+.controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 15px;
+  align-items: end;
+}
+label { display: grid; gap: 7px; font-size: 12px; font-weight: 680; color: #4a5560; }
+input, select, button {
+  font: inherit;
+  border: 1px solid #d8dee5;
+  border-radius: 8px;
+  padding: 9px 11px;
+  background: #fff;
+  color: var(--ink);
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease, transform .16s ease;
+}
+input, select { min-height: 39px; }
+input:focus, select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(254,146,2,.15);
+}
+input[type=number] { width: 100%; }
+button { cursor: pointer; font-size: 13px; font-weight: 620; }
+button:hover { border-color: #b8c1ca; background: #f8f9fa; }
+button:active { transform: translateY(1px); }
+button:focus-visible { outline: 3px solid rgba(254,146,2,.25); outline-offset: 2px; }
+button.primary {
+  background: var(--accent);
+  color: #241707;
+  border-color: var(--accent);
+  font-weight: 750;
+}
+button.primary:hover { background: #ff a11c; background: #f68a00; border-color: #f68a00; }
+button.danger { color: #b43b36; border-color: #f0d4d2; background: #fffafa; }
+button.danger:hover { background: #fff0ef; border-color: #e8b8b5; }
+.actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 16px; }
+.help { color: #7a848e; font-size: 12px; line-height: 1.5; }
+.tabs { display: flex; gap: 6px; margin: 12px 0 16px; }
+.tab { min-width: 104px; padding: 9px 16px; font-weight: 750; }
+.tab.active {
+  color: #292016;
+  background: #fff2df;
+  border-color: #ffc46f;
+  box-shadow: inset 0 0 0 1px rgba(254,146,2,.08);
+}
+.search-label { max-width: 460px; margin-bottom: 12px; }
+.catalog-count { color: #7a848e; font-size: 12px; margin: 5px 0 10px; }
+.kind-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 12px; }
+.kind-tab { padding: 7px 12px; font-size: 12px; border-radius: 999px; background: #f8f9fa; }
+.kind-tab.active { background: #28313a; color: white; border-color: #28313a; }
+.palette-shell {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fafbfc;
+  padding: 10px;
+}
+.symbol-palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 8px;
+  max-height: 420px;
+  overflow: auto;
+  align-content: start;
+  padding: 2px;
+}
+.palette-button {
+  min-width: 0;
+  min-height: 64px;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  border: 1px solid #e5e9ed;
+  background: #fff;
+  border-radius: 9px;
+}
+.palette-button:hover { border-color: #f4b65f; background: #fffdfa; }
+.palette-button svg {
+  display: block !important;
+  width: 28px !important; height: 28px !important;
+  min-width: 28px !important; min-height: 28px !important;
+  max-width: 28px !important; max-height: 28px !important;
+  flex: 0 0 28px; aspect-ratio: 1 / 1;
+}
+.palette-button.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+  background: #fff5e8;
+  border-color: var(--accent);
+}
+.palette-button span { font-size: 10px; line-height: 1.3; overflow-wrap: anywhere; color: #69737d; }
+.palette-button b { display: block; font-size: 11px; color: #252c33; margin-bottom: 2px; }
+.entry-list { display: grid; gap: 9px; }
+.entry-editor {
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) minmax(220px, 2fr) auto;
+  gap: 14px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 12px;
+  background: #fff;
+  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.entry-editor:focus-within { border-color: #f4bd70; }
+.entry-symbols { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 38px; margin: 5px 0 8px; }
+.symbol-chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 6px;
+  background: #f5f6f7; border: 1px solid #e2e6e9; border-radius: 7px;
+}
+.symbol-chip svg {
+  display: block !important; width: 20px !important; height: 20px !important;
+  min-width: 20px !important; min-height: 20px !important;
+  max-width: 20px !important; max-height: 20px !important;
+  flex: 0 0 20px; aspect-ratio: 1 / 1;
+}
+.symbol-chip button { padding: 0 3px; border: 0; background: transparent; color: #a33a35; font-size: 17px; line-height: 1; }
+.entry-editor input { width: 100%; }
+.entry-editor .row-buttons { display: flex; gap: 5px; align-items: center; }
+.entry-editor .row-buttons button { min-width: 34px; padding: 8px; }
+.entry-editor [data-activate] { padding: 6px 9px; font-size: 11px; }
+.preview-wrap {
+  overflow: auto;
+  padding: 22px;
+  background-color: #eef1f4;
+  background-image: linear-gradient(45deg, #e5e9ed 25%, transparent 25%), linear-gradient(-45deg, #e5e9ed 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e5e9ed 75%), linear-gradient(-45deg, transparent 75%, #e5e9ed 75%);
+  background-size: 18px 18px;
+  background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+  border: 1px solid #e1e5e9;
+  border-radius: 11px;
+  position: relative;
+  min-height: 180px;
+}
+#preview { position: relative; width: max-content; }
+.resize-handle {
+  position: absolute; left: 0; top: 0; width: 19px; height: 19px;
+  border: 2px solid white; border-radius: 5px; background: var(--accent);
+  cursor: nwse-resize; box-shadow: 0 2px 6px #0003; z-index: 3; touch-action: none;
+}
+.resize-handle:after {
+  content: ""; position: absolute; right: 3px; bottom: 3px; width: 7px; height: 7px;
+  border-right: 2px solid white; border-bottom: 2px solid white;
+}
+.save-note { font-size: 12px; color: #68727d; margin-top: 9px; }
+#preview svg { display: block; max-width: none; background: white; box-shadow: 0 5px 18px rgba(31,42,55,.12); }
+.status { color: #287044; font-size: 13px; min-height: 18px; margin-top: 9px; }
+@media (max-width: 760px) {
+  body { padding: 20px 12px 36px; }
+  .panel { padding: 16px; }
+  .entry-editor { grid-template-columns: 1fr; }
+  .entry-editor .row-buttons { flex-wrap: wrap; }
+  .preview-wrap { padding: 12px; }
+}
+@media (max-width: 440px) {
+  .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+  .symbol-palette { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); }
+  .actions button { flex: 1 1 auto; }
+}
+
+
+.about-section {
+  margin: 26px 0 0;
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255,255,255,.72);
+}
+.about-section summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #38424c;
+  font-size: 14px;
+  font-weight: 720;
+}
+.about-section summary::-webkit-details-marker { display: none; }
+.about-section summary::before {
+  content: "ⓘ";
+  color: var(--accent-dark);
+  font-size: 17px;
+}
+.about-section[open] summary { margin-bottom: 12px; }
+.about-content {
+  max-width: 900px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.about-content p { margin: 7px 0; font-size: 13px; }
+.about-content strong { color: #3b444d; }
+
+
+.brand-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin: 0 0 18px;
+}
+.brand-logo {
+  display: block;
+  width: min(100%, 760px);
+  height: auto;
+  object-fit: contain;
+}
+@media (max-width: 600px) {
+  .brand-header { margin-bottom: 14px; }
+  .brand-logo { width: 100%; }
+}
+
+
+.manual-section {
+  margin: 14px 0 0;
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  box-shadow: 0 5px 20px rgba(31,42,55,.025);
+}
+.manual-section > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #28313a;
+  font-size: 15px;
+  font-weight: 750;
+}
+.manual-section > summary::-webkit-details-marker { display: none; }
+.manual-section > summary::before {
+  content: "?";
+  display: inline-grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  color: #241707;
+  background: var(--accent);
+  font-size: 13px;
+  font-weight: 800;
+}
+.manual-section[open] > summary { margin-bottom: 18px; }
+.manual-content { max-width: 1000px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+.manual-content h3 { margin: 18px 0 6px; color: #303943; font-size: 14px; }
+.manual-content h3:first-child { margin-top: 0; }
+.manual-content p { margin: 6px 0 10px; font-size: 13px; }
+.manual-content ol, .manual-content ul { padding-left: 21px; margin: 6px 0 12px; }
+.manual-content li { padding: 2px 0; }
+.manual-content strong { color: #3b444d; }
+.manual-tip {
+  margin-top: 12px;
+  padding: 11px 13px;
+  border-left: 3px solid var(--accent);
+  border-radius: 5px;
+  background: #fff7ec;
+  color: #65513a;
+}
+.manual-index { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 16px; }
+.manual-index a {
+  color: #6a4a22;
+  text-decoration: none;
+  background: #fff5e8;
+  border: 1px solid #f4dfc2;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 650;
+}
+.manual-index a:hover { border-color: var(--accent); }
+
+</style>
+</head>
+<body>
+<main>
+<header class="brand-header"><img class="brand-logo" src="logo.png" alt="Orienteering Legend Generator"></header>
+<p>Select symbols from the searchable catalog, build rows, resize the preview by dragging the handle, and save your project to edit it later. Everything runs locally in your browser.</p>
+
+<section class="panel">
+  <h2>Size and appearance</h2>
+  <div class="controls">
+    <label>Width (px)<input id="width" type="number" min="200" max="4000" value="760"></label>
+    <label>Height (px)<input id="height" type="number" min="120" max="4000" value="520"></label>
+    <label>Text (px)<input id="fontSize" type="number" min="8" max="48" value="15"></label>
+    <label>Symbols (px)<input id="symbolSize" type="number" min="8" max="80" value="18"></label>
+    <label>Minimum column width (px)<input id="minColumn" type="number" min="120" max="1000" value="290"></label>
+    <label>PNG resolution
+      <select id="scale"><option value="1" selected>1×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select>
+    </label>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>1. Select symbols</h2>
+  <p class="help">Click one or more symbols to add them to the currently selected row. You can place multiple symbols in the same row, before the description.</p>
+  <div class="tabs">
+    <button type="button" class="tab active" data-standard="ISOM">ISOM</button>
+    <button type="button" class="tab" data-standard="ISSprOM">ISSprOM</button>
+  </div>
+  <label class="search-label">Search by code or name
+    <input id="symbolSearch" type="search" placeholder="E.g. 101, contour, building...">
+  </label>
+  <div class="kind-tabs" id="kindTabs">
+    <button type="button" class="kind-tab active" data-kind="all">All</button>
+    <button type="button" class="kind-tab" data-kind="1">Point symbols</button>
+    <button type="button" class="kind-tab" data-kind="2">Line symbols</button>
+    <button type="button" class="kind-tab" data-kind="4">Area symbols</button>
+    <button type="button" class="kind-tab" data-kind="8">Text</button>
+    <button type="button" class="kind-tab" data-kind="16">Other</button>
+  </div>
+  <div class="catalog-count" id="catalogCount"></div>
+  <div class="palette-shell"><div class="symbol-palette" id="palette"></div></div>
+  <div class="actions">
+    <button id="addRow" class="primary">＋ Add row</button>
+    <button id="addSymbolsToRow">Add selected to active row</button>
+    <button id="clearSelection">Clear selection</button>
+  </div>
+  <p class="help">Per creare una riga: seleziona uno o più simboli e premi "Aggiungi riga". Per aggiungere altri simboli a una riga esistente, seleziona la riga e usa "Add selected to active row".</p>
+</section>
+
+<section class="panel">
+  <h2>2. Build the legend</h2>
+  <div id="entries" class="entry-list"></div>
+  <div class="actions">
+    <button id="addEmptyRow">＋ Empty row</button>
+    <button id="saveProject" class="primary">Save project</button>
+    <button id="loadProject">Open project</button>
+    <input id="projectFile" type="file" accept=".json,application/json" hidden>
+  </div>
+  <p class="save-note">The JSON project stores rows, symbols, descriptions, and dimensions, so you can reopen it and continue editing.</p>
+  <p class="help">You can edit descriptions, remove individual symbols, move rows, and select the row you want to work on.</p>
+</section>
+
+<section class="panel">
+  <h2>3. Preview and export</h2>
+  <div class="actions">
+    <button id="update" class="primary">Refresh preview</button>
+    <button id="export" class="primary">Export PNG</button>
+  </div>
+  <div id="status" class="status" aria-live="polite"></div>
+  <div class="preview-wrap"><div id="preview"></div><div class="resize-handle" id="resizeHandle" title="Drag to resize"></div></div>
+  <p class="help">Drag the handle in the bottom-right corner of the preview to change its width and height.</p>
+  <p class="help">Rows are arranged in columns, from top to bottom, filling the left column before moving to the next.</p>
+</section>
+
+
+<details class="manual-section" id="manual">
+  <summary>Online user manual</summary>
+  <div class="manual-content">
+    <p>This guide explains how to use the online Orienteering Legend Generator. No installation or account is required: open the website in a modern browser and start creating your legend.</p>
+
+    <nav class="manual-index" aria-label="Manual contents">
+      <a href="#manual-start">Getting started</a>
+      <a href="#manual-catalog">Symbol catalog</a>
+      <a href="#manual-rows">Building the legend</a>
+      <a href="#manual-layout">Size and layout</a>
+      <a href="#manual-export">Preview and export</a>
+      <a href="#manual-project">Save and reopen</a>
+    </nav>
+
+    <h3 id="manual-start">1. Getting started</h3>
+    <p>Choose the symbol standard you want to use: <strong>ISOM</strong> or <strong>ISSprOM</strong>. The corresponding catalog is loaded automatically. The two catalogs are kept separate when browsing symbols.</p>
+
+    <h3 id="manual-catalog">2. Finding and selecting symbols</h3>
+    <ol>
+      <li>Choose <strong>ISOM</strong> or <strong>ISSprOM</strong> above the catalog.</li>
+      <li>Use the search field to find a symbol by its code or name.</li>
+      <li>Use the category filters to show all symbols, point symbols, line symbols, area symbols, text symbols, or other symbols.</li>
+      <li>Click a symbol to select it. Click it again to deselect it. Selected symbols are highlighted.</li>
+    </ol>
+    <p>You can select several symbols before adding them to a legend row.</p>
+
+    <h3 id="manual-rows">3. Building and editing the legend</h3>
+    <ul>
+      <li><strong>Add row:</strong> creates a new row containing the currently selected symbols.</li>
+      <li><strong>Add selected to active row:</strong> adds the selected symbols to the row currently marked as active.</li>
+      <li><strong>Clear selection:</strong> deselects the symbols in the catalog.</li>
+      <li><strong>Empty row:</strong> creates a row without symbols. You can then type its description.</li>
+      <li><strong>Description:</strong> edit the text associated with each row in its text field.</li>
+      <li><strong>Remove symbol:</strong> use the × control next to a symbol to remove it from that row.</li>
+      <li><strong>Select row:</strong> makes that row the active destination for newly selected symbols.</li>
+      <li><strong>Move up / Move down:</strong> changes the order of a row.</li>
+      <li><strong>Delete:</strong> removes the entire row.</li>
+    </ul>
+    <div class="manual-tip"><strong>Tip:</strong> to add more symbols to an existing entry, first select that row, then select the symbols in the catalog and choose “Add selected to active row”.</div>
+
+    <h3 id="manual-layout">4. Adjusting size and appearance</h3>
+    <ul>
+      <li><strong>Width and Height:</strong> set the dimensions of the exported legend in pixels.</li>
+      <li><strong>Text:</strong> changes the description font size.</li>
+      <li><strong>Symbols:</strong> changes the displayed size of the symbols in the exported legend.</li>
+      <li><strong>Minimum column width:</strong> controls how many columns can fit in the available width. A larger value generally means fewer columns.</li>
+      <li><strong>PNG resolution:</strong> choose 1×, 2×, 3×, or 4×. Higher values produce a larger pixel image.</li>
+    </ul>
+    <p>You can also resize the preview by dragging the orange handle at its bottom-right corner. The width and height fields are updated as you drag.</p>
+
+    <h3 id="manual-export">5. Preview and export</h3>
+    <p>Choose <strong>Refresh preview</strong> to redraw the legend after changing its contents or settings. The preview shows the layout that will be exported.</p>
+    <p>Choose <strong>Export PNG</strong> to download the legend as a PNG image. The selected resolution multiplier is applied to both width and height.</p>
+    <p>Rows are arranged vertically within each column. The left column is filled from top to bottom before the next column is used.</p>
+
+    <h3 id="manual-project">6. Saving and reopening a project</h3>
+    <ul>
+      <li><strong>Save project:</strong> downloads a JSON file containing the rows, symbol references, descriptions, and dimension settings.</li>
+      <li><strong>Open project:</strong> loads a previously saved JSON project so you can continue editing it.</li>
+    </ul>
+    <p>Keep the JSON project file if you want to modify the legend later. The PNG export is an image and is not intended for further editing in this generator.</p>
+
+    <h3>7. Using the online version</h3>
+    <p>The generator runs directly in your web browser. You do not need to install software, create an account, or download the symbol catalogs.</p>
+    <p>The ISOM and ISSprOM catalogs are loaded automatically from the website. An internet connection is required to open the generator and load these catalogs.</p>
+    <p>Your legend, selections, and project data are processed in your browser. When you choose <strong>Save project</strong> or <strong>Export PNG</strong>, the resulting file is downloaded to your device. The generator does not upload your work to a personal account or save it on the website.</p>
+    <p>If you close or refresh the page, an unsaved legend may be lost. Save the project as a JSON file if you want to continue working on it later.</p>
+  </div>
+</details>
+
+<details class="about-section">
+  <summary>About this tool</summary>
+  <div class="about-content">
+    <p><strong>Orienteering Legend Generator</strong> is a browser-based tool for creating and arranging orienteering map legends using the ISOM and ISSprOM symbol catalogs.</p>
+    <p>Select symbols, organize them into rows, add descriptions, adjust the layout, and export the finished legend as a PNG image. You can also save your work as a JSON project and reopen it later to continue editing.</p>
+    <p><strong>Privacy:</strong> the symbol catalogs are downloaded from the website, but your selections and project data are processed in your browser and are not uploaded by the generator. Exported images and project files are downloaded directly to your device.</p>
+    <p><strong>Note:</strong> this tool is intended as a practical aid. Always check the applicable map specification and event requirements when preparing an official orienteering map.</p>
+  </div>
+</details>
+
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let catalogs = { ISOM: [], ISSprOM: [] };
+
+let activeStandard = "ISOM";
+let catalog = catalogs[activeStandard];
+let byId = {};
+function refreshLookup() {
+  byId = {};
+  Object.values(catalogs).flat().forEach(item => byId[item.id] = item);
+}
+async function loadCatalogs() {
+  const [isomResponse, issResponse] = await Promise.all([
+    fetch("./simboli/isom.json"),
+    fetch("./simboli/issprom.json")
+  ]);
+  if (!isomResponse.ok || !issResponse.ok) {
+    throw new Error("Unable to read the catalogs in the symbols folder.");
+  }
+  const [isomData, issData] = await Promise.all([isomResponse.json(), issResponse.json()]);
+  if (!Array.isArray(isomData.symbols) || !Array.isArray(issData.symbols)) {
+    throw new Error("Invalid JSON catalog format.");
+  }
+  catalogs = { ISOM: isomData.symbols, ISSprOM: issData.symbols };
+  catalog = catalogs[activeStandard];
+  refreshLookup();
+}
+let entries = [];
+let selected = new Set();
+let activeIndex = 0;
+
+function iconSvg(id, size=18) {
+  const item = byId[id];
+  if (!item) return "";
+  return item.svg.replace("<svg ", `<svg width="${size}px" height="${size}px" preserveAspectRatio="none" style="width:${size}px;height:${size}px;min-width:${size}px;min-height:${size}px;display:block" `);
+}
+let activeKind = "all";
+function renderPalette() {
+  catalog = catalogs[activeStandard];
+  const q = ($("symbolSearch")?.value || "").trim().toLowerCase();
+  const shown = catalog.filter(item => (activeKind === "all" || item.type === activeKind) && (!q || item.code.toLowerCase().includes(q) || item.name.toLowerCase().includes(q)));
+  $("catalogCount").textContent = `${shown.length} symbols shown out of ${catalog.length} · ${activeStandard}`;
+  $("palette").innerHTML = shown.map(item => `<button type="button" class="palette-button ${selected.has(item.id)?"selected":""}" data-symbol="${item.id}" title="${escapeAttr(item.code+" — "+item.name)}">${item.svg.replace("<svg ", '<svg width="24" height="24" preserveAspectRatio="xMidYMid meet" style="width:24px;height:24px;display:block;flex:none" ')}<span><b>${escapeAttr(item.code)}</b><br>${escapeAttr(item.name)}</span></button>`).join("");
+  $("palette").querySelectorAll("[data-symbol]").forEach(btn => btn.addEventListener("click", () => {const id=btn.dataset.symbol;selected.has(id)?selected.delete(id):selected.add(id);renderPalette();}));
+  document.querySelectorAll("[data-standard]").forEach(btn=>btn.classList.toggle("active",btn.dataset.standard===activeStandard));
+  document.querySelectorAll("[data-kind]").forEach(btn=>btn.classList.toggle("active",btn.dataset.kind===activeKind));
+}
+function renderEntries() {
+  $("entries").innerHTML = entries.map((entry,i) => `
+    <div class="entry-editor" data-index="${i}" style="${i===activeIndex?'border:2px solid #1769aa;background:#f6fbff':''}">
+      <div>
+        <div class="help">Row ${i+1} ${i===activeIndex?'· active':''}</div>
+        <div class="entry-symbols">
+          ${entry.symbols.map((id,j)=>`<span class="symbol-chip">${iconSvg(id,24)}<button type="button" data-remove-symbol="${i}:${j}" title="Remove symbol">×</button></span>`).join("") || '<span class="help">No symbols</span>'}
+        </div>
+        <button type="button" data-activate="${i}">${i===activeIndex?'Active row':'Select row'}</button>
+      </div>
+      <label>Description
+        <input type="text" data-label="${i}" value="${escapeAttr(entry.label)}" placeholder="Description della riga">
+      </label>
+      <div class="row-buttons">
+        <button type="button" data-up="${i}" title="Move up">↑</button>
+        <button type="button" data-down="${i}" title="Move down">↓</button>
+        <button type="button" class="danger" data-delete="${i}" title="Delete riga">Delete</button>
+      </div>
+    </div>`).join("");
+  $("entries").querySelectorAll("[data-activate]").forEach(b=>b.onclick=()=>{activeIndex=+b.dataset.activate;renderEntries();});
+  $("entries").querySelectorAll("[data-label]").forEach(inp=>inp.oninput=()=>{entries[+inp.dataset.label].label=inp.value;updatePreview();});
+  $("entries").querySelectorAll("[data-remove-symbol]").forEach(b=>b.onclick=()=>{
+    const [i,j]=b.dataset.removeSymbol.split(":").map(Number); entries[i].symbols.splice(j,1); renderEntries(); updatePreview();
+  });
+  $("entries").querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.delete; entries.splice(i,1); activeIndex=Math.max(0,Math.min(activeIndex,entries.length-1)); renderEntries(); updatePreview();
+  });
+  $("entries").querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>moveEntry(+b.dataset.up,-1));
+  $("entries").querySelectorAll("[data-down]").forEach(b=>b.onclick=()=>moveEntry(+b.dataset.down,1));
+}
+function escapeAttr(s) { return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function moveEntry(i,delta) {
+  const j=i+delta; if(j<0||j>=entries.length)return;
+  [entries[i],entries[j]]=[entries[j],entries[i]]; activeIndex=j; renderEntries(); updatePreview();
+}
+function addSelectedToActive() {
+  if(!entries.length){entries.push({symbols:[],label:""});activeIndex=0;}
+  entries[activeIndex].symbols.push(...selected);
+  selected.clear(); renderPalette(); renderEntries(); updatePreview();
+}
+function addRow() {
+  entries.push({symbols:[...selected],label:""});
+  activeIndex=entries.length-1; selected.clear();
+  renderPalette(); renderEntries(); updatePreview();
+}
+function makeSvg() {
+  const W=Math.max(200,+$("width").value||760), H=Math.max(120,+$("height").value||520);
+  const fs=Math.max(8,+$("fontSize").value||15), ss=Math.max(8,+$("symbolSize").value||18);
+  const minCol=Math.max(120,+$("minColumn").value||290);
+  //const pad=14,titleH=34,gapX=22,gapY=4,footer=8;
+  //const innerW=W-pad*2, innerH=H-pad*2-titleH-footer;
+  const pad=14,titleH=34,gapX=22,gapY=4,footer=8;
+  const innerW=W-pad*2, innerH=H-pad*2-titleH-footer;
+  const cols=Math.max(1,Math.floor((innerW+gapX)/(minCol+gapX)));
+  const rows=Math.max(1,Math.ceil(entries.length/cols));
+  //const colW=(innerW-(cols-1)*gapX)/cols, rowH=(innerH-(rows-1)*gapY)/rows;
+  const colW=(innerW-(cols-1)*gapX)/cols;
+  const rowH=Math.max(ss, fs*2.32)+8;
+  let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%" fill="white"/>`;
+  // svg+=`<text x="${pad}" y="${pad+20}" font-family="Arial,sans-serif" font-size="19" font-weight="bold" fill="#111">LEGENDA</text>`;
+  // svg+=`<line x1="${pad}" y1="${pad+titleH-2}" x2="${W-pad}" y2="${pad+titleH-2}" stroke="#111" stroke-width="1.4"/>`;
+  entries.forEach((e,i)=>{
+    //const col=Math.floor(i/rows), row=i%rows, x=pad+col*(colW+gapX), y=pad+titleH+row*(rowH+gapY), cy=y+rowH/2;
+    const col=Math.floor(i/rows), row=i%rows, x=pad+col*(colW+gapX), y=pad+row*(rowH+gapY), cy=y+rowH/2;
+    const ids=e.symbols;
+    //
+    const maxSymbols = Math.max(0, ...entries.map(e => e.symbols.length));
+    const symCell = Math.max(34, maxSymbols * (ss + 2) + 8);
+    //
+    const shown=ids;
+    const total=shown.length*ss+Math.max(0,shown.length-1)*2;
+    const startX=x+(symCell-total)/2;
+    shown.forEach((id,j)=>{
+      const item=byId[id];
+      const symbol=item ? item.svg.replace(/^.*?<svg[^>]*>/s,"").replace(/<\/svg>\s*$/," ") : "";
+      const tx=startX+j*(ss+2);
+      // Ogni simbolo occupa sempre un riquadro quadrato esatto ss × ss.
+      svg+=`<svg x="${tx}" y="${cy-ss/2}" width="${ss}" height="${ss}" viewBox="0 0 192 192" preserveAspectRatio="xMidYMid meet">${symbol}</svg>`;
+      //svg+=`<line x1="${pad}" y1="${pad+titleH-2}" x2="${W-pad}" y2="${pad+titleH-2}" stroke="#111" stroke-width="1.4"/>`;
+    });
+    const textX=x+symCell+4, maxChars=Math.max(6,Math.floor((colW-symCell-8)/(fs*.55)));
+    const words=(e.label||"").split(/\s+/), lines=[]; let line="";
+    words.forEach(w=>{const test=line?line+" "+w:w;if(test.length>maxChars&&line){lines.push(line);line=w;}else line=test;});
+    if(line)lines.push(line);
+    const lineH=fs*1.16, startY=cy-(lines.length*lineH)/2+fs*.78;
+    lines.forEach((t,j)=>svg+=`<text x="${textX}" y="${startY+j*lineH}" font-family="Arial,sans-serif" font-size="${fs}" fill="#111">${escapeXml(t)}</text>`);
+   if (row < rows - 1 && i + 1 < entries.length) {
+      const lineY = y + rowH + gapY / 2;
+      svg += `<line x1="${x}" y1="${lineY}" x2="${x+colW}" y2="${lineY}" stroke="#ccc" stroke-width="0.7"/>`;
+    }
+  });
+  return {svg:svg+"</svg>",W,H};
+}
+function escapeXml(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function updatePreview(){const {svg,W,H}=makeSvg();$("preview").innerHTML=svg;const h=$("resizeHandle");h.style.left=(W+2)+"px";h.style.top=(H+2)+"px";}
+async function exportPng(){
+  const {svg,W,H}=makeSvg(), scale=+$("scale").value||1;
+  const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));
+  const img=new Image();
+  img.onload=()=>{
+    const canvas=document.createElement("canvas");canvas.width=W*scale;canvas.height=H*scale;
+    const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    URL.revokeObjectURL(url);
+    canvas.toBlob(blob=>{
+      if(!blob){$("status").textContent="Export failed.";return;}
+      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`legenda_${W}x${H}_${scale}x.png`;a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+      $("status").textContent=`PNG exported: ${W*scale} × ${H*scale} pixels.`;
+    },"image/png");
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);$("status").textContent="Error while converting to PNG.";};
+  img.src=url;
+}
+
+function saveProject(){
+ const data={format:"orienteering-legend",version:1,dimensions:Object.fromEntries(["width","height","fontSize","symbolSize","minColumn","scale"].map(id=>[id,$(id).value])),entries:entries.map(e=>({symbols:[...e.symbols],label:e.label})),activeIndex};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="orienteering_legend_project.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);$("status").textContent="Project saved as JSON.";
+}
+function loadProject(file){if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(data.format!=="orienteering-legend"||!Array.isArray(data.entries))throw new Error("Unrecognized file format");Object.entries(data.dimensions||{}).forEach(([id,v])=>{if($(id))$(id).value=v;});entries=data.entries.map(e=>({symbols:(e.symbols||[]).filter(id=>byId[id]),label:String(e.label||"")}));activeIndex=Math.max(0,Math.min(Number(data.activeIndex)||0,Math.max(0,entries.length-1)));selected.clear();renderPalette();renderEntries();updatePreview();$("status").textContent=`Project loaded: ${entries.length} rows.`;}catch(err){$("status").textContent="Error opening project: "+err.message;}};reader.readAsText(file);}
+function bindResizeHandle(){const h=$("resizeHandle");if(!h)return;h.addEventListener("pointerdown",ev=>{ev.preventDefault();h.setPointerCapture(ev.pointerId);const sx=ev.clientX,sy=ev.clientY,sw=+$('width').value,sh=+$('height').value;const move=e=>{$("width").value=Math.max(200,Math.min(4000,Math.round(sw+e.clientX-sx)));$("height").value=Math.max(120,Math.min(4000,Math.round(sh+e.clientY-sy)));updatePreview();};const stop=()=>{h.removeEventListener("pointermove",move);h.removeEventListener("pointerup",stop);h.removeEventListener("pointercancel",stop);};h.addEventListener("pointermove",move);h.addEventListener("pointerup",stop);h.addEventListener("pointercancel",stop);});}
+$("addRow").onclick=addRow;
+$("addEmptyRow").onclick=()=>{entries.push({symbols:[],label:"Nuova voce"});activeIndex=entries.length-1;renderEntries();updatePreview();};
+$("addSymbolsToRow").onclick=addSelectedToActive;
+$("clearSelection").onclick=()=>{selected.clear();renderPalette();};
+$("update").onclick=updatePreview;
+$("export").onclick=exportPng;
+["width","height","fontSize","symbolSize","minColumn"].forEach(id=>$(id).addEventListener("input",updatePreview));
+document.querySelectorAll("[data-standard]").forEach(btn=>btn.addEventListener("click",()=>{
+  activeStandard=btn.dataset.standard; renderPalette();
+}));
+$("symbolSearch").addEventListener("input",renderPalette);
+document.querySelectorAll("[data-kind]").forEach(btn=>btn.addEventListener("click",()=>{activeKind=btn.dataset.kind;renderPalette();}));
+$("saveProject").onclick=saveProject;$("loadProject").onclick=()=>$("projectFile").click();$("projectFile").addEventListener("change",ev=>loadProject(ev.target.files[0]));
+loadCatalogs().then(() => {
+  renderPalette(); renderEntries(); bindResizeHandle(); updatePreview();
+  $("status").textContent = `Cataloghi caricati: ${catalogs.ISOM.length} ISOM e ${catalogs.ISSprOM.length} ISSprOM.`;
+}).catch(err => {
+  $("status").textContent = "Errore caricamento simboli: " + err.message + " Avvia il server dalla cartella del progetto.";
+  $("palette").innerHTML = '<p class="error">Cataloghi non caricati. Avvia avvia_legenda.sh (Linux) oppure avvia_legenda.bat (Windows).</p>';
+});
+</script>
+</body>
+</html>
